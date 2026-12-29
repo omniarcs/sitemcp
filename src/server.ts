@@ -89,22 +89,26 @@ export async function startServer(
 		`getDocumentOf${sanitiseToolName(url, toolNameStrategy)}` as const;
 
 	/** create server for index of the site */
-	server.tool(
+	server.registerTool(
 		indexServerName,
-		`
+		{
+			description: `
 	Get index of ${url}.
 	Before accessing the ${getDocumentServerName} tool, please call this tool first to get the list of pages.
 	If the content is too long, you can use the \`max_length\` and \`start_index\` parameters to limit the content.
 	`,
-		{
-			max_length: z
-				.number()
-				.default(maxLength)
-				.describe("The max length of the index to return"),
-			start_index: z
-				.number()
-				.default(0)
-				.describe("The starting index of the index to return"),
+			inputSchema: z
+				.object({
+					max_length: z
+						.number()
+						.default(maxLength)
+						.describe("The max length of the index to return"),
+					start_index: z
+						.number()
+						.default(0)
+						.describe("The starting index of the index to return"),
+				})
+				.meta({ additionalProperties: false }),
 		},
 		async ({ start_index, max_length }) => {
 			let index = Array.from(pages).map(([key, page]) => ({
@@ -153,24 +157,28 @@ export async function startServer(
 	);
 
 	/** create server to return the selected page */
-	server.tool(
+	server.registerTool(
 		getDocumentServerName,
-		`
+		{
+			description: `
 	Get page contents belonging to ${url}.
 	Before accessing this tool, please call the ${indexServerName} tool first to get the list of pages.
 	This tool will return the content of the page from subpath.
 	If the content is too long, you can use the \`max_length\` and \`start_index\` parameters to limit the content.
 	`,
-		{
-			subpath: z.string().describe("The subpath of the page to return"),
-			max_length: z
-				.number()
-				.default(maxLength)
-				.describe("The max length of the content to return"),
-			start_index: z
-				.number()
-				.default(0)
-				.describe("The starting index of content to return"),
+			inputSchema: z
+				.object({
+					subpath: z.string().describe("The subpath of the page to return"),
+					max_length: z
+						.number()
+						.default(maxLength)
+						.describe("The max length of the content to return"),
+					start_index: z
+						.number()
+						.default(0)
+						.describe("The starting index of content to return"),
+				})
+				.meta({ additionalProperties: false }),
 		},
 		async ({ subpath, start_index, max_length }) => {
 			const page = pages.get(subpath);
